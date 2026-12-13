@@ -6,6 +6,7 @@ import {
   BoardCanvas,
   BoardCanvasHandle,
 } from './components/BoardCanvas';
+import { CreditsModal } from './components/CreditsModal';
 import { SetupModal } from './components/SetupModal';
 import {
   AUGMENT_TIME_LIMIT,
@@ -101,6 +102,7 @@ export default function App() {
   const [soundOn, setSoundOn] = useState<boolean>(true);
   const [bgmOn, setBgmOn] = useState<boolean>(true);
   const [setupOpen, setSetupOpen] = useState<boolean>(true);
+  const [creditsOpen, setCreditsOpen] = useState<boolean>(false);
   const [hasStartedOnce, setHasStartedOnce] = useState<boolean>(false);
 
   const [round, setRound] = useState<number>(1);
@@ -342,12 +344,12 @@ export default function App() {
 
   // Augment 40-second countdown timer
   useEffect(() => {
-    if (!augmentModalOpen || setupOpen) return;
+    if (!augmentModalOpen || setupOpen || creditsOpen) return;
     const id = window.setInterval(() => {
       setAugmentTimeLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [augmentModalOpen, setupOpen]);
+  }, [augmentModalOpen, setupOpen, creditsOpen]);
 
   // Auto-pick random augment when 40s expires
   useEffect(() => {
@@ -372,12 +374,13 @@ export default function App() {
 
   // Turn 20-second countdown timer
   useEffect(() => {
-    if (phase !== 'aiming' || setupOpen || augmentModalOpen) return;
+    if (phase !== 'aiming' || setupOpen || augmentModalOpen || creditsOpen)
+      return;
     const id = window.setInterval(() => {
       setTurnTimeLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [phase, setupOpen, augmentModalOpen, turn]);
+  }, [phase, setupOpen, augmentModalOpen, creditsOpen, turn]);
 
   // Pass turn to opponent when 20s expires without launching
   useEffect(() => {
@@ -385,12 +388,13 @@ export default function App() {
       phase === 'aiming' &&
       !setupOpen &&
       !augmentModalOpen &&
+      !creditsOpen &&
       turnTimeLeft === 0
     ) {
       setTurnTimeLeft(TURN_TIME_LIMIT);
       boardRef.current?.forceSkipTurn();
     }
-  }, [phase, setupOpen, augmentModalOpen, turnTimeLeft]);
+  }, [phase, setupOpen, augmentModalOpen, creditsOpen, turnTimeLeft]);
 
   const handleRoundFinish = useCallback(
     (winner: Team) => {
@@ -564,6 +568,13 @@ export default function App() {
 
           {/* Zone 3: Controls */}
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCreditsOpen(true)}
+              className="px-3 py-2 rounded-xl bg-[#2a2340] hover:bg-[#372e52] border border-purple-700/40 text-xs font-semibold text-purple-100 transition whitespace-nowrap cursor-pointer"
+            >
+              ℹ️ Credits
+            </button>
             <button
               type="button"
               onClick={() => setSetupOpen(true)}
@@ -795,7 +806,13 @@ export default function App() {
         onSelectDifficulty={setDifficulty}
         onStartMatch={handleStartMatchFromSetup}
         onClose={() => setSetupOpen(false)}
+        onOpenCredits={() => setCreditsOpen(true)}
         canClose={hasStartedOnce}
+      />
+
+      <CreditsModal
+        isOpen={creditsOpen}
+        onClose={() => setCreditsOpen(false)}
       />
     </div>
   );

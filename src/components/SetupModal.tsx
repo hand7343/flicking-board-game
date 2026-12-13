@@ -10,6 +10,7 @@ interface SetupModalProps {
   onSelectDifficulty: (diff: Difficulty) => void;
   onStartMatch: () => void;
   onClose?: () => void;
+  onOpenCredits?: () => void;
   canClose: boolean;
 }
 
@@ -21,6 +22,7 @@ export const SetupModal: React.FC<SetupModalProps> = ({
   onSelectDifficulty,
   onStartMatch,
   onClose,
+  onOpenCredits,
   canClose,
 }) => {
   if (!isOpen) return null;
@@ -133,6 +135,16 @@ export const SetupModal: React.FC<SetupModalProps> = ({
           >
             대국 시작하기 🚀
           </button>
+
+          {onOpenCredits && (
+            <button
+              type="button"
+              onClick={onOpenCredits}
+              className="w-full py-2 px-3 rounded-xl bg-slate-900/70 hover:bg-slate-800 border border-purple-700/35 text-xs font-semibold text-purple-200/90 transition whitespace-nowrap cursor-pointer"
+            >
+              ℹ️ Credits · 제작 기여 및 출처 보기
+            </button>
+          )}
         </div>
       </div>
     </div>
