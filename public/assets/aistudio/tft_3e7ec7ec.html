@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>초능력 증강 알까기 - TFT 스타일 전략 물리 대전</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #13111c;
+            color: #f4f1ea;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        .font-display {
+            font-family: 'Black Han Sans', sans-serif;
+            letter-spacing: 0.02em;
+        }
+        /* 아레나 배경 패턴 */
+        .arena-bg {
+            background: radial-gradient(circle at 50% 45%, #262038 0%, #151221 65%, #0c0a14 100%);
+        }
+        /* TFT 증강 카드 등급별 스타일 */
+        .tier-silver {
+            background: linear-gradient(155deg, #2b303a 0%, #1c2026 100%);
+            border: 2px solid #94a3b8;
+            box-shadow: 0 10px 25px -5px rgba(148, 163, 184, 0.25), inset 0 1px 0 rgba(255,255,255,0.2);
+        }
+        .tier-silver:hover {
+            border-color: #e2e8f0;
+            box-shadow: 0 14px 32px -4px rgba(203, 213, 225, 0.45);
+        }
+        .tier-gold {
+            background: linear-gradient(155deg, #3b2d14 0%, #211809 100%);
+            border: 2px solid #f59e0b;
+            box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.3), inset 0 1px 0 rgba(253, 224, 71, 0.3);
+        }
+        .tier-gold:hover {
+            border-color: #fde047;
+            box-shadow: 0 14px 32px -4px rgba(250, 204, 21, 0.55);
+        }
+        .tier-prismatic {
+            background: linear-gradient(145deg, #2d183b 0%, #181a38 50%, #143038 100%);
+            border: 2px solid #e879f9;
+            box-shadow: 0 10px 30px -5px rgba(217, 70, 239, 0.4), inset 0 0 15px rgba(56, 189, 248, 0.25);
+        }
+        .tier-prismatic:hover {
+            border-color: #67e8f9;
+            box-shadow: 0 14px 36px -4px rgba(232, 121, 249, 0.65), 0 0 20px rgba(34, 211, 238, 0.4);
+        }
+        @keyframes cardPop {
+            0% { transform: translateY(20px) scale(0.92); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        .animate-card {
+            animation: cardPop 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: #3f3856; border-radius: 3px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between arena-bg overflow-x-hidden">
+
+    <!-- 상단 헤더 & 스코어보드 -->
+    <header class="w-full bg-[#191526]/90 backdrop-blur-md border-b border-purple-900/40 px-3 sm:px-6 py-2.5 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- 타이틀 -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 via-fuchsia-500 to-cyan-400 p-[2px] shadow-lg">
+                    <div class="w-full h-full bg-[#191526] rounded-[10px] flex items-center justify-center text-lg">
+                        🔮
+                    </div>
+                </div>
+                <div>
+                    <h1 class="font-display text-lg sm:text-xl text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-white to-cyan-200 leading-none">
+                        초능력 증강 알까기
+                    </h1>
+                    <p class="text-[11px] text-purple-300/75 hidden sm:block">라운드별 증강을 선택해 상대 알을 모두 장외시키세요!</p>
+                </div>
+            </div>
+
+            <!-- 중앙 라운드 스코어보드 -->
+            <div class="flex items-center gap-3 sm:gap-5 bg-[#231d36] border border-purple-700/40 px-4 py-1.5 rounded-2xl shadow-inner">
+                <!-- 청팀 (Player 1) -->
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-blue-400 shadow-[0_0_8px_#60a5fa]"></span>
+                    <span class="text-xs sm:text-sm font-bold text-blue-200">청팀</span>
+                    <div id="blue-round-dots" class="flex gap-1 ml-1">
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-700 border border-slate-500"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-700 border border-slate-500"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-700 border border-slate-500"></span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-center px-2 border-x border-purple-800/50">
+                    <span id="round-label" class="text-[11px] font-black text-amber-300 tracking-wider">ROUND 1</span>
+                    <span id="turn-status-badge" class="text-[11px] font-bold text-white">청팀 공격 차례</span>
+                </div>
+
+                <!-- 홍팀 (Player 2 / AI) -->
+                <div class="flex items-center gap-2">
+                    <div id="red-round-dots" class="flex gap-1 mr-1">
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-700 border border-slate-500"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-700 border border-slate-500"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-700 border border-slate-500"></span>
+                    </div>
+                    <span id="red-team-label" class="text-xs sm:text-sm font-bold text-rose-200">AI 봇</span>
+                    <span class="w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]"></span>
+                </div>
+            </div>
+
+            <!-- 우측 컨트롤 버튼 -->
+            <div class="flex items-center gap-2">
+                <button onclick="openSetupModal()" class="px-3 py-1.5 rounded-xl bg-[#2a2340] hover:bg-[#372e52] border border-purple-700/40 text-xs font-semibold text-purple-100 transition cursor-pointer">
+                    ⚙️ 모드/난이도
+                </button>
+                <button id="btn-sound" onclick="toggleSound()" class="p-2 rounded-xl bg-[#2a2340] hover:bg-[#372e52] border border-purple-700/40 text-purple-100 transition cursor-pointer" title="사운드 켜기/끄기">
+                    <span id="sound-icon">🔊</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 아레나 레이아웃 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-2 sm:px-6 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        
+        <!-- 좌측 패널: 청팀 (Player 1) 보유 증강 -->
+        <aside class="lg:col-span-3 order-2 lg:order-1 bg-[#1b1729]/90 border border-blue-500/30 rounded-2xl p-3.5 shadow-lg">
+            <div class="flex items-center justify-between border-b border-blue-900/40 pb-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-sky-300 to-blue-600 shadow"></span>
+                    <h2 class="font-bold text-sm text-blue-200">청팀 (1P) 보유 증강</h2>
+                </div>
+                <span id="blue-alive-count" class="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-950 text-blue-300 border border-blue-700/50">
+                    생존 5알
+                </span>
+            </div>
+            <div id="blue-augments-list" class="space-y-2 max-h-48 lg:max-h-[420px] overflow-y-auto pr-1">
+                <div class="text-xs text-slate-400 text-center py-6 bg-slate-900/40 rounded-xl border border-dashed border-slate-700">
+                    선택한 증강이 여기에 표시됩니다.
+                </div>
+            </div>
+        </aside>
+
+        <!-- 중앙 패널: 알까기 보드 캔버스 -->
+        <section class="lg:col-span-6 order-1 lg:order-2 flex flex-col items-center">
+            <div class="relative w-full max-w-[560px] aspect-square rounded-3xl p-2 sm:p-3 bg-gradient-to-b from-[#2b2342] to-[#191426] border border-purple-700/40 shadow-[0_20px_50px_rgba(0,0,0,0.65)]">
+                <div id="board-container" class="relative w-full h-full rounded-2xl overflow-hidden bg-[#0e0b16]">
+                    <canvas id="game-canvas" class="block w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+                    <!-- 조작 힌트 오버레이 배너 -->
+                    <div id="action-hint-banner" class="absolute top-3 left-1/2 -translate-x-1/2 bg-black/70 backdrop-blur-xs border border-white/15 px-3.5 py-1 rounded-full text-[11px] sm:text-xs text-amber-100 pointer-events-none whitespace-nowrap shadow-md">
+                        내 알을 클릭한 뒤 뒤로 당겨서 발사하세요!
+                    </div>
+
+                    <!-- 전투 로그 토스트 -->
+                    <div id="battle-toast" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 bg-purple-950/90 border border-fuchsia-400/50 text-fuchsia-100 px-4 py-1.5 rounded-full text-xs font-bold shadow-xl pointer-events-none whitespace-nowrap">
+                        증강 발동!
+                    </div>
+
+                    <!-- 라운드 / 최종 승리 오버레이 -->
+                    <div id="round-end-overlay" class="hidden absolute inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-20">
+                        <div class="bg-[#1f1930] border-2 border-amber-400/70 rounded-3xl p-6 max-w-xs w-full text-center shadow-2xl animate-card">
+                            <div id="round-end-icon" class="text-4xl mb-2">🏆</div>
+                            <h3 id="round-end-title" class="font-display text-2xl text-amber-300 mb-1">청팀 라운드 승리!</h3>
+                            <p id="round-end-desc" class="text-xs text-slate-300 mb-5">상대 알을 모두 보드 밖으로 밀어냈습니다.</p>
+                            <button id="btn-next-round" onclick="handleNextRoundClick()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-sm shadow-lg transition cursor-pointer">
+                                다음 라운드 증강 선택 ➔
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 하단 실시간 전투 로그 & 빠른 재시작 -->
+            <div class="w-full max-w-[560px] mt-3 flex items-center justify-between gap-2 bg-[#1b1729]/90 border border-purple-900/40 rounded-2xl px-3.5 py-2">
+                <div id="latest-log" class="text-xs text-purple-200 truncate flex-1">
+                    ⚡ 게임 시작! 증강을 선택하여 전투를 준비하세요.
+                </div>
+                <button onclick="resetFullMatch()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/50 transition cursor-pointer flex-shrink-0">
+                    새 게임
+                </button>
+            </div>
+        </section>
+
+        <!-- 우측 패널: 홍팀 (Player 2 / AI) 보유 증강 -->
+        <aside class="lg:col-span-3 order-3 bg-[#1b1729]/90 border border-rose-500/30 rounded-2xl p-3.5 shadow-lg">
+            <div class="flex items-center justify-between border-b border-rose-900/40 pb-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-rose-300 to-red-600 shadow"></span>
+                    <h2 id="red-panel-title" class="font-bold text-sm text-rose-200">AI 봇 보유 증강</h2>
+                </div>
+                <span id="red-alive-count" class="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-950 text-rose-300 border border-rose-700/50">
+                    생존 5알
+                </span>
+            </div>
+            <div id="red-augments-list" class="space-y-2 max-h-48 lg:max-h-[420px] overflow-y-auto pr-1">
+                <div class="text-xs text-slate-400 text-center py-6 bg-slate-900/40 rounded-xl border border-dashed border-slate-700">
+                    상대방의 증강이 여기에 표시됩니다.
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- TFT 스타일 증강 선택 모달 -->
+    <div id="augment-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+        <div class="max-w-4xl w-full bg-[#181424] border border-purple-500/40 rounded-3xl p-5 sm:p-7 shadow-[0_0_60px_rgba(139,92,246,0.3)] my-auto">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-purple-800/40 pb-4 mb-5">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="augment-picker-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-blue-600 text-white">
+                            청팀 (1P) 선택 차례
+                        </span>
+                        <span id="augment-round-tag" class="text-xs font-bold text-amber-300">ROUND 1 증강 선택</span>
+                    </div>
+                    <h2 class="font-display text-xl sm:text-2xl text-white mt-1.5">초능력 증강을 하나 선택하세요</h2>
+                </div>
+
+                <!-- TFT 리롤 버튼 -->
+                <button id="btn-reroll" onclick="rerollAugments()" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-xs sm:text-sm shadow-lg transition cursor-pointer">
+                    <span>🎲 증강 새로고침 (리롤)</span>
+                    <span id="reroll-count-badge" class="px-1.5 py-0.5 rounded bg-black/30 text-[11px]">1/1</span>
+                </button>
+            </div>
+
+            <!-- 3장의 증강 카드 그리드 -->
+            <div id="augment-cards-container" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- JS로 동적 생성 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 게임 모드 및 난이도 설정 모달 (초기 시작 화면 겸용) -->
+    <div id="setup-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-[#1b1629] border-2 border-purple-500/50 rounded-3xl p-6 shadow-2xl animate-card">
+            <div class="text-center mb-5">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 via-fuchsia-500 to-cyan-400 text-3xl mb-3 shadow-lg">
+                    🔮
+                </div>
+                <h2 class="font-display text-2xl sm:text-3xl text-white">초능력 증강 알까기</h2>
+                <p class="text-xs sm:text-sm text-purple-200/80 mt-1">매 라운드 증강을 조합해 상대 알을 보드 밖으로 날려버리세요!</p>
+            </div>
+
+            <div class="space-y-4">
+                <!-- 대전 모드 선택 -->
+                <div>
+                    <label class="block text-xs font-bold text-purple-300 uppercase mb-2">대전 방식 선택</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button id="setup-mode-cpu" onclick="selectSetupMode('cpu')" class="py-3 px-3 rounded-xl border-2 border-amber-400 bg-amber-500/15 text-amber-200 font-bold text-sm transition cursor-pointer">
+                            🤖 1P vs AI 봇
+                        </button>
+                        <button id="setup-mode-pvp" onclick="selectSetupMode('pvp')" class="py-3 px-3 rounded-xl border-2 border-slate-700 bg-slate-800/60 text-slate-300 font-semibold text-sm hover:border-slate-500 transition cursor-pointer">
+                            👥 1대1 로컬 대전
+                        </button>
+                    </div>
+                </div>
+
+                <!-- AI 난이도 선택 -->
+                <div id="setup-difficulty-box">
+                    <label class="block text-xs font-bold text-purple-300 uppercase mb-2">AI 봇 난이도</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button id="setup-diff-easy" onclick="selectSetupDiff('easy')" class="py-2 px-2 rounded-xl border border-slate-700 bg-slate-800/60 text-slate-300 text-xs font-bold transition cursor-pointer">
+                            쉬움
+                        </button>
+                        <button id="setup-diff-medium" onclick="selectSetupDiff('medium')" class="py-2 px-2 rounded-xl border-2 border-cyan-400 bg-cyan-500/15 text-cyan-200 text-xs font-bold transition cursor-pointer">
+                            보통
+                        </button>
+                        <button id="setup-diff-hard" onclick="selectSetupDiff('hard')" class="py-2 px-2 rounded-xl border border-slate-700 bg-slate-800/60 text-slate-300 text-xs font-bold transition cursor-pointer">
+                            어려움
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 승리 조건 안내 -->
+                <div class="bg-slate-900/70 border border-slate-700/70 rounded-xl p-3 text-xs text-slate-300 space-y-1">
+                    <div class="font-bold text-amber-300">📜 경기 규칙 (5판 3선승제)</div>
+                    <p>• 매 라운드 시작 시 <strong>실버 / 골드 / 프리즘</strong> 등급의 증강 1개를 선택합니다.</p>
+                    <p>• 선택한 증강은 다음 라운드에도 계속 누적되어 강력한 시너지를 만듭니다.</p>
+                </div>
+
+                <button onclick="startNewMatchFromSetup()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:brightness-110 text-slate-950 font-black text-base shadow-xl transition cursor-pointer">
+                    대국 시작하기 🚀
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 초능력 증강 알까기 (Superpower Augment Alkkagi)
+         * - HTML5 Canvas 2D 강체 원형 충돌 물리 엔진 + 나무 알까기 보드 장외 낙하 판정
+         * - TFT 스타일 3등급(실버/골드/프리즘) 12종 초능력 증강 시스템 및 리롤
+         * - Web Audio API 실시간 합성 효과음 & 파티클/화면 흔들림 연출
+         */
+
+        // --- 12종 초능력 증강 데이터베이스 ---
+        const AUGMENTS_DB = [
+            // [실버 등급 - 4종]
+            {
+                id: 'giant',
+                tier: 'silver',
+                tierName: '실버',
+                icon: '🗿',
+                name: '거대화',
+                desc: '내 모든 알의 크기와 질량이 +30% 증가하여 충돌 시 상대를 훨씬 강하게 밀어냅니다.'
+            },
+            {
+                id: 'super_bounce',
+                tier: 'silver',
+                tierName: '실버',
+                icon: '🏀',
+                name: '고탄성',
+                desc: '알끼리 충돌할 때 반발력이 +45% 증가하여 당구공처럼 경쾌하게 튕겨 나갑니다.'
+            },
+            {
+                id: 'sniper_sight',
+                tier: 'silver',
+                tierName: '실버',
+                icon: '🎯',
+                name: '정밀 조준경',
+                desc: '드래그 조준선 길이가 2배 길어지고 첫 충돌 후 반사 궤적까지 미리 보여줍니다.'
+            },
+            {
+                id: 'featherweight',
+                tier: 'silver',
+                tierName: '실버',
+                icon: '🪶',
+                name: '깃털처럼 가볍게',
+                desc: '발사 초기 속도가 +35% 증가하고 바닥 마찰력이 줄어들어 장거리 저격에 유리해집니다.'
+            },
+
+            // [골드 등급 - 4종]
+            {
+                id: 'shockwave',
+                tier: 'gold',
+                tierName: '골드',
+                icon: '💥',
+                name: '충격파',
+                desc: '발사한 내 알이 완전히 멈추는 순간, 주변 적 알들을 바깥쪽으로 밀어내는 충격파를 방출합니다.'
+            },
+            {
+                id: 'frost_nova',
+                tier: 'gold',
+                tierName: '골드',
+                icon: '❄️',
+                name: '빙결 파동',
+                desc: '내 알과 충돌한 상대 알을 1턴 동안 얼려 발사 불가 및 마찰력 증가 상태로 만듭니다.'
+            },
+            {
+                id: 'magnetism',
+                tier: 'gold',
+                tierName: '골드',
+                icon: '🧲',
+                name: '자석 인력',
+                desc: '내 알이 빠르게 이동하는 동안 주변 적 알을 살짝 끌어당겨 빗맞을 궤적도 연쇄 충돌로 유도합니다.'
+            },
+            {
+                id: 'aegis_shield',
+                tier: 'gold',
+                tierName: '골드',
+                icon: '🛡️',
+                name: '수호 방패',
+                desc: '라운드당 1회, 내 알이 보드 밖으로 떨어지려는 순간 보드 중앙 부근으로 극적으로 귀환합니다.'
+            },
+
+            // [프리즘 등급 - 4종]
+            {
+                id: 'splitter',
+                tier: 'prismatic',
+                tierName: '프리즘',
+                icon: '🧬',
+                name: '분열탄',
+                desc: '매 턴 발사 후 첫 충돌 시, 충격 방향으로 돌진하는 작은 분신 알 1개를 추가로 생성합니다.'
+            },
+            {
+                id: 'chain_explosion',
+                tier: 'prismatic',
+                tierName: '프리즘',
+                icon: '🔥',
+                name: '연쇄 폭발',
+                desc: '적 알과 강하게 충돌 시 화염 폭발을 일으켜 주변 범위 내 모든 적 알을 크게 날려버립니다.'
+            },
+            {
+                id: 'black_hole',
+                tier: 'prismatic',
+                tierName: '프리즘',
+                icon: '🌀',
+                name: '블랙홀',
+                desc: '발사한 알이 멈춘 자리에 1.5초간 주변 모든 알을 강하게 빨아들이는 중력 블랙홀을 생성합니다.'
+            },
+            {
+                id: 'phantom_dash',
+                tier: 'prismatic',
+                tierName: '프리즘',
+                icon: '👻',
+                name: '유령 돌진',
+                desc: '발사 직후 0.32초간 다른 알을 통과하며 초고속으로 돌진한 뒤, 실체화하여 기습 충돌합니다.'
+            }
+        ];
+
+        // --- 게임 전역 상태 ---
+        const TEAM_BLUE = 'blue';
+        const TEAM_RED = 'red';
+        const WINS_NEEDED = 3; // 5판 3선승제
+
+        const game = {
+            mode: 'cpu',          // 'cpu' | 'pvp'
+            difficulty: 'medium', // 'easy' | 'medium' | 'hard'
+            soundOn: true,
+            round: 1,
+            scores: { blue: 0, red: 0 },
+            turn: TEAM_BLUE,
+            phase: 'setup',       // 'setup' | 'augment' | 'aiming' | 'simulating' | 'round_over' | 'match_over'
+            augments: {
+                blue: [],
+                red: []
+            },
+            // 증강 선택 모달 상태
+            augmentPickerTeam: TEAM_BLUE,
+            currentAugmentChoices: [],
+            rerollAvailable: true,
+
+            // 물리 월드 & 엔티티
+            pieces: [],
+            fallingPieces: [],
+            particles: [],
+            shockwaves: [],
+            blackHoles: [],
+            shieldUsedThisRound: { blue: false, red: false },
+
+            // 발사 턴 추적 플래그
+            activeShooterPiece: null,
+            splitterTriggeredThisTurn: false,
+
+            // 드래그 조준 상태
+            isDragging: false,
+            selectedPiece: null,
+            dragCurrent: { x: 0, y: 0 },
+
+            // 카메라 흔들림
+            shakeTime: 0,
+            shakeIntensity: 0,
+
+            // AI 타이머
+            aiTimeout: null
+        };
+
+        // --- 캔버스 및 보드 기하학 ---
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const boardContainer = document.getElementById('board-container');
+
+        // 논리적 좌표계 (600x600 고정 내부 해상도로 물리 일관성 보장)
+        const WORLD_SIZE = 600;
+        const BOARD_MARGIN = 46;
+        const BOARD_RECT = {
+            x: BOARD_MARGIN,
+            y: BOARD_MARGIN,
+            w: WORLD_SIZE - BOARD_MARGIN * 2,
+            h: WORLD_SIZE - BOARD_MARGIN * 2
+        };
+
+        // --- Web Audio API 사운드 합성기 ---
+        let audioCtx = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type, intensity = 1.0) {
+            if (!game.soundOn) return;
+            try {
+                ensureAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+
+                if (type === 'clack') {
+                    // 바둑알 경쾌한 충돌음
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    const baseFreq = 750 + Math.min(500, intensity * 350);
+                    osc.frequency.setValueAtTime(baseFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(180, now + 0.055);
+
+                    const vol = Math.min(0.45, 0.1 + intensity * 0.25);
+                    gain.gain.setValueAtTime(vol, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.065);
+                } else if (type === 'launch') {
+                    // 발사 슈웅 소리
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.exponentialRampToValueAtTime(480, now + 0.12);
+
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'explosion') {
+                    // 연쇄 폭발 / 충격파 저음 붐
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(135, now);
+                    osc.frequency.exponentialRampToValueAtTime(32, now + 0.35);
+
+                    gain.gain.setValueAtTime(0.38, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } else if (type === 'freeze') {
+                    // 빙결 차임벨
+                    [1200, 1650].forEach((f, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(f, now + idx * 0.05);
+                        gain.gain.setValueAtTime(0.15, now + idx * 0.05);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.25);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.05);
+                        osc.stop(now + idx * 0.05 + 0.26);
+                    });
+                } else if (type === 'fall') {
+                    // 보드 밖 추락음
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(360, now);
+                    osc.frequency.exponentialRampToValueAtTime(75, now + 0.32);
+                    gain.gain.setValueAtTime(0.24, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'shield') {
+                    // 수호 방패 귀환음
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.22);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'win') {
+                    // 라운드 승리 팡파르
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.08);
+                        gain.gain.setValueAtTime(0.2, now + i * 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.4);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + i * 0.08);
+                        osc.stop(now + i * 0.08 + 0.42);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        // --- 유틸리티 함수 ---
+        function hasAugment(team, augId) {
+            return game.augments[team].some(a => a.id === augId);
+        }
+
+        function addLog(text) {
+            document.getElementById('latest-log').textContent = text;
+        }
+
+        let toastTimer = null;
+        function showBattleToast(text) {
+            const el = document.getElementById('battle-toast');
+            el.textContent = text;
+            el.classList.remove('hidden');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+        }
+
+        function triggerScreenShake(intensity = 7, duration = 0.22) {
+            game.shakeIntensity = Math.max(game.shakeIntensity, intensity);
+            game.shakeTime = Math.max(game.shakeTime, duration);
+        }
+
+        // --- 설정 모달 컨트롤 ---
+        function openSetupModal() {
+            if (game.aiTimeout) clearTimeout(game.aiTimeout);
+            document.getElementById('setup-modal').classList.remove('hidden');
+        }
+
+        function selectSetupMode(mode) {
+            game.mode = mode;
+            const btnCpu = document.getElementById('setup-mode-cpu');
+            const btnPvp = document.getElementById('setup-mode-pvp');
+            const diffBox = document.getElementById('setup-difficulty-box');
+
+            if (mode === 'cpu') {
+                btnCpu.className = 'py-3 px-3 rounded-xl border-2 border-amber-400 bg-amber-500/15 text-amber-200 font-bold text-sm transition cursor-pointer';
+                btnPvp.className = 'py-3 px-3 rounded-xl border-2 border-slate-700 bg-slate-800/60 text-slate-300 font-semibold text-sm hover:border-slate-500 transition cursor-pointer';
+                diffBox.classList.remove('hidden');
+            } else {
+                btnPvp.className = 'py-3 px-3 rounded-xl border-2 border-amber-400 bg-amber-500/15 text-amber-200 font-bold text-sm transition cursor-pointer';
+                btnCpu.className = 'py-3 px-3 rounded-xl border-2 border-slate-700 bg-slate-800/60 text-slate-300 font-semibold text-sm hover:border-slate-500 transition cursor-pointer';
+                diffBox.classList.add('hidden');
+            }
+        }
+
+        function selectSetupDiff(diff) {
+            game.difficulty = diff;
+            ['easy', 'medium', 'hard'].forEach(d => {
+                const el = document.getElementById(`setup-diff-${d}`);
+                if (d === diff) {
+                    el.className = 'py-2 px-2 rounded-xl border-2 border-cyan-400 bg-cyan-500/15 text-cyan-200 text-xs font-bold transition cursor-pointer';
+                } else {
+                    el.className = 'py-2 px-2 rounded-xl border border-slate-700 bg-slate-800/60 text-slate-300 text-xs font-bold transition cursor-pointer';
+                }
+            });
+        }
+
+        function toggleSound() {
+            game.soundOn = !game.soundOn;
+            document.getElementById('sound-icon').textContent = game.soundOn ? '🔊' : '🔇';
+            if (game.soundOn) playSound('clack', 0.8);
+        }
+
+        function startNewMatchFromSetup() {
+            document.getElementById('setup-modal').classList.add('hidden');
+            updateTeamLabels();
+            resetFullMatch();
+        }
+
+        function updateTeamLabels() {
+            const redLabel = document.getElementById('red-team-label');
+            const redPanelTitle = document.getElementById('red-panel-title');
+            if (game.mode === 'cpu') {
+                const diffKo = game.difficulty === 'easy' ? '쉬움' : game.difficulty === 'medium' ? '보통' : '어려움';
+                redLabel.textContent = `AI (${diffKo})`;
+                redPanelTitle.textContent = `AI 봇 (${diffKo}) 보유 증강`;
+            } else {
+                redLabel.textContent = '홍팀 (2P)';
+                redPanelTitle.textContent = '홍팀 (2P) 보유 증강';
+            }
+        }
+
+        // --- 매치 및 라운드 초기화 ---
+        function resetFullMatch() {
+            if (game.aiTimeout) clearTimeout(game.aiTimeout);
+            game.round = 1;
+            game.scores = { blue: 0, red: 0 };
+            game.augments = { blue: [], red: [] };
+            document.getElementById('round-end-overlay').classList.add('hidden');
+            updateScoreboardUI();
+            renderActiveAugmentsUI();
+            beginAugmentPhase();
+        }
+
+        function setupBoardPieces() {
+            game.pieces = [];
+            game.fallingPieces = [];
+            game.particles = [];
+            game.shockwaves = [];
+            game.blackHoles = [];
+            game.shieldUsedThisRound = { blue: false, red: false };
+            game.activeShooterPiece = null;
+            game.splitterTriggeredThisTurn = false;
+
+            const baseRadius = 18;
+            const blueScale = hasAugment(TEAM_BLUE, 'giant') ? 1.3 : 1.0;
+            const redScale = hasAugment(TEAM_RED, 'giant') ? 1.3 : 1.0;
+
+            // 진형 배치 (청팀 하단 5알, 홍팀 상단 5알)
+            const xOffsets = [-150, -75, 0, 75, 150];
+            const centerX = WORLD_SIZE / 2;
+
+            xOffsets.forEach((dx, idx) => {
+                // 홍팀 (상단)
+                const redY = BOARD_RECT.y + 85 + (idx % 2 === 1 ? 18 : 0);
+                game.pieces.push(createPiece(TEAM_RED, centerX + dx, redY, baseRadius * redScale, redScale * redScale));
+
+                // 청팀 (하단)
+                const blueY = BOARD_RECT.y + BOARD_RECT.h - 85 - (idx % 2 === 1 ? 18 : 0);
+                game.pieces.push(createPiece(TEAM_BLUE, centerX + dx, blueY, baseRadius * blueScale, blueScale * blueScale));
+            });
+
+            updateAliveCountUI();
+        }
+
+        function createPiece(team, x, y, radius, mass, isClone = false) {
+            return {
+                id: Math.random().toString(36).slice(2),
+                team,
+                x,
+                y,
+                vx: 0,
+                vy: 0,
+                radius,
+                mass,
+                frozenTurns: 0,
+                phantomTimer: 0,
+                isClone
+            };
+        }
+
+        // --- TFT 스타일 증강 선택 시스템 ---
+        function beginAugmentPhase() {
+            game.phase = 'augment';
+            game.augmentPickerTeam = TEAM_BLUE;
+            game.rerollAvailable = true;
+            openAugmentModalForTeam(TEAM_BLUE);
+        }
+
+        function rollThreeAugments(team) {
+            // 이미 보유한 증강 제외하고 3장 무작위 추출 (라운드에 따라 등급 확률 가중치)
+            const ownedIds = new Set(game.augments[team].map(a => a.id));
+            const pool = AUGMENTS_DB.filter(a => !ownedIds.has(a.id));
+
+            // 셔플 후 3개 선택
+            const shuffled = [...pool].sort(() => Math.random() - 0.5);
+            return shuffled.slice(0, 3);
+        }
+
+        function openAugmentModalForTeam(team) {
+            game.augmentPickerTeam = team;
+            game.rerollAvailable = true;
+            game.currentAugmentChoices = rollThreeAugments(team);
+
+            const badge = document.getElementById('augment-picker-badge');
+            const roundTag = document.getElementById('augment-round-tag');
+            const rerollBtn = document.getElementById('btn-reroll');
+            const rerollBadge = document.getElementById('reroll-count-badge');
+
+            roundTag.textContent = `ROUND ${game.round} 증강 선택`;
+            rerollBtn.disabled = false;
+            rerollBadge.textContent = '1/1';
+
+            if (team === TEAM_BLUE) {
+                badge.textContent = '청팀 (1P) 선택 차례';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-black bg-blue-600 text-white';
+            } else {
+                badge.textContent = '홍팀 (2P) 선택 차례';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-black bg-rose-600 text-white';
+            }
+
+            renderAugmentCards();
+            document.getElementById('augment-modal').classList.remove('hidden');
+        }
+
+        function renderAugmentCards() {
+            const container = document.getElementById('augment-cards-container');
+            container.innerHTML = '';
+
+            game.currentAugmentChoices.forEach((aug, idx) => {
+                const tierClass = aug.tier === 'silver' ? 'tier-silver' : aug.tier === 'gold' ? 'tier-gold' : 'tier-prismatic';
+                const tierBadgeColor = aug.tier === 'silver'
+                    ? 'bg-slate-600/80 text-slate-100 border-slate-400'
+                    : aug.tier === 'gold'
+                        ? 'bg-amber-500/25 text-amber-300 border-amber-400'
+                        : 'bg-fuchsia-500/25 text-fuchsia-200 border-fuchsia-400';
+
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.style.animationDelay = `${idx * 65}ms`;
+                card.className = `${tierClass} animate-card rounded-2xl p-5 text-left flex flex-col justify-between transition-all duration-200 hover:-translate-y-1.5 cursor-pointer group`;
+                card.onclick = () => pickAugment(aug);
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black border ${tierBadgeColor}">
+                                ${aug.tierName} 증강
+                            </span>
+                            <span class="text-xs text-white/40 group-hover:text-white/90 font-bold transition">선택하기 ➔</span>
+                        </div>
+                        <div class="w-14 h-14 rounded-2xl bg-black/35 border border-white/10 flex items-center justify-center text-3xl mb-3 shadow-inner group-hover:scale-110 transition-transform">
+                            ${aug.icon}
+                        </div>
+                        <h3 class="font-display text-xl text-white mb-2">${aug.name}</h3>
+                        <p class="text-xs sm:text-sm text-slate-200/90 leading-relaxed break-keep">
+                            ${aug.desc}
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-white/10 text-[11px] font-semibold text-amber-200/80">
+                        ✨ 선택 시 이번 경기 동안 영구 적용
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function rerollAugments() {
+            if (!game.rerollAvailable) return;
+            game.rerollAvailable = false;
+            document.getElementById('btn-reroll').disabled = true;
+            document.getElementById('reroll-count-badge').textContent = '0/1';
+            game.currentAugmentChoices = rollThreeAugments(game.augmentPickerTeam);
+            playSound('clack', 0.9);
+            renderAugmentCards();
+        }
+
+        function pickAugment(aug) {
+            playSound('shield', 1.0);
+            game.augments[game.augmentPickerTeam].push(aug);
+            renderActiveAugmentsUI();
+
+            if (game.augmentPickerTeam === TEAM_BLUE) {
+                if (game.mode === 'pvp') {
+                    // 2인 로컬 대전이면 홍팀도 증강 선택
+                    openAugmentModalForTeam(TEAM_RED);
+                } else {
+                    // AI 봇전이면 AI가 자동으로 증강 선택 후 라운드 시작
+                    const aiChoices = rollThreeAugments(TEAM_RED);
+                    // AI는 프리즘 > 골드 > 실버 우선순위로 선택
+                    const tierRank = { prismatic: 3, gold: 2, silver: 1 };
+                    aiChoices.sort((a, b) => tierRank[b.tier] - tierRank[a.tier]);
+                    const aiPicked = aiChoices[0];
+                    game.augments[TEAM_RED].push(aiPicked);
+                    renderActiveAugmentsUI();
+
+                    document.getElementById('augment-modal').classList.add('hidden');
+                    addLog(`🤖 AI 봇이 [${aiPicked.tierName}] '${aiPicked.name}' 증강을 선택했습니다!`);
+                    startRoundCombat();
+                }
+            } else {
+                // 홍팀(2P) 선택 완료 -> 라운드 시작
+                document.getElementById('augment-modal').classList.add('hidden');
+                startRoundCombat();
+            }
+        }
+
+        function renderActiveAugmentsUI() {
+            [TEAM_BLUE, TEAM_RED].forEach(team => {
+                const listEl = document.getElementById(`${team}-augments-list`);
+                const augs = game.augments[team];
+                if (augs.length === 0) {
+                    listEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-6 bg-slate-900/40 rounded-xl border border-dashed border-slate-700">선택된 증강이 없습니다.</div>`;
+                    return;
+                }
+                listEl.innerHTML = '';
+                augs.forEach(aug => {
+                    const borderCol = aug.tier === 'silver' ? 'border-slate-400/50' : aug.tier === 'gold' ? 'border-amber-400/60' : 'border-fuchsia-400/70';
+                    const badgeCol = aug.tier === 'silver' ? 'text-slate-300' : aug.tier === 'gold' ? 'text-amber-300' : 'text-fuchsia-300';
+                    const item = document.createElement('div');
+                    item.className = `p-2.5 rounded-xl bg-slate-900/80 border ${borderCol} flex items-start gap-2.5`;
+                    item.innerHTML = `
+                        <div class="text-xl flex-shrink-0 mt-0.5">${aug.icon}</div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-bold text-white truncate">${aug.name}</span>
+                                <span class="text-[10px] font-bold ${badgeCol}">[${aug.tierName}]</span>
+                            </div>
+                            <p class="text-[11px] text-slate-300/85 leading-snug mt-0.5 break-keep">${aug.desc}</p>
+                        </div>
+                    `;
+                    listEl.appendChild(item);
+                });
+            });
+        }
+
+        // --- 라운드 전투 시작 및 턴 관리 ---
+        function startRoundCombat() {
+            setupBoardPieces();
+            // 홀수 라운드는 청팀 선공, 짝수 라운드는 홍팀 선공
+            game.turn = (game.round % 2 === 1) ? TEAM_BLUE : TEAM_RED;
+            beginTurn(game.turn);
+        }
+
+        function beginTurn(team) {
+            game.turn = team;
+            game.isDragging = false;
+            game.selectedPiece = null;
+            game.activeShooterPiece = null;
+            game.splitterTriggeredThisTurn = false;
+
+            // 해당 팀에 움직일 수 있는(얼지 않은) 알이 하나도 없다면 빙결 해제 후 턴 진행
+            const teamPieces = game.pieces.filter(p => p.team === team);
+            if (teamPieces.length > 0 && teamPieces.every(p => p.frozenTurns > 0)) {
+                teamPieces.forEach(p => p.frozenTurns = 0);
+                showBattleToast('❄️ 모든 알이 얼어있어 빙결이 즉시 해제됩니다!');
+            }
+
+            updateScoreboardUI();
+
+            if (game.mode === 'cpu' && team === TEAM_RED) {
+                game.phase = 'ai_wait';
+                document.getElementById('action-hint-banner').textContent = '🤖 AI 봇이 각도와 증강 시너지를 계산 중입니다...';
+                game.aiTimeout = setTimeout(executeAiTurn, 750);
+            } else {
+                game.phase = 'aiming';
+                const teamName = team === TEAM_BLUE ? '청팀 (1P)' : '홍팀 (2P)';
+                document.getElementById('action-hint-banner').textContent = `${teamName} 차례: 내 알을 드래그해 뒤로 당겨 발사하세요!`;
+            }
+        }
+
+        // --- AI 봇 조준 및 발사 알고리즘 ---
+        function executeAiTurn() {
+            if (game.phase !== 'ai_wait') return;
+            const aiPieces = game.pieces.filter(p => p.team === TEAM_RED && p.frozenTurns <= 0);
+            const targetPieces = game.pieces.filter(p => p.team === TEAM_BLUE);
+
+            if (aiPieces.length === 0 || targetPieces.length === 0) return;
+
+            let bestShot = null;
+            let bestScore = -Infinity;
+
+            // 모든 가능한 (내 알, 적 알) 조합을 평가하여 최적 샷 탐색
+            for (const shooter of aiPieces) {
+                for (const target of targetPieces) {
+                    const dx = target.x - shooter.x;
+                    const dy = target.y - shooter.y;
+                    const dist = Math.hypot(dx, dy);
+                    if (dist < 1) continue;
+
+                    const dirX = dx / dist;
+                    const dirY = dy / dist;
+
+                    // 타격 후 적 알이 보드 가장자리로 날아가는 유리함 계산
+                    const pushEndX = target.x + dirX * 180;
+                    const pushEndY = target.y + dirY * 180;
+                    const edgeProximity = Math.max(
+                        Math.abs(pushEndX - WORLD_SIZE / 2),
+                        Math.abs(pushEndY - WORLD_SIZE / 2)
+                    );
+
+                    // 경로상 다른 내 알과 부딪히는지 감점 체크
+                    let friendlyBlock = 0;
+                    for (const ally of aiPieces) {
+                        if (ally === shooter) continue;
+                        const toAllyX = ally.x - shooter.x;
+                        const toAllyY = ally.y - shooter.y;
+                        const proj = toAllyX * dirX + toAllyY * dirY;
+                        if (proj > 0 && proj < dist) {
+                            const perpDist = Math.abs(toAllyX * (-dirY) + toAllyY * dirX);
+                            if (perpDist < shooter.radius + ally.radius + 4) {
+                                friendlyBlock += 250;
+                            }
+                        }
+                    }
+
+                    const score = edgeProximity * 1.4 - dist * 0.25 - friendlyBlock + (Math.random() * 45);
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestShot = { shooter, dirX, dirY, dist };
+                    }
+                }
+            }
+
+            if (!bestShot) {
+                const s = aiPieces[0];
+                bestShot = { shooter: s, dirX: 0, dirY: 1, dist: 150 };
+            }
+
+            // 난이도별 조준 오차 및 파워 조절
+            let angleNoise = 0;
+            let powerRatio = 0.85;
+
+            if (game.difficulty === 'easy') {
+                angleNoise = (Math.random() - 0.5) * 0.42; // ±12도 오차
+                powerRatio = 0.55 + Math.random() * 0.3;
+            } else if (game.difficulty === 'medium') {
+                angleNoise = (Math.random() - 0.5) * 0.16; // ±4.5도 오차
+                powerRatio = 0.72 + Math.random() * 0.22;
+            } else {
+                angleNoise = (Math.random() - 0.5) * 0.04; // 정밀 사격
+                powerRatio = Math.min(1.0, Math.max(0.68, bestShot.dist / 360));
+            }
+
+            const baseAngle = Math.atan2(bestShot.dirY, bestShot.dirX) + angleNoise;
+            launchPiece(bestShot.shooter, Math.cos(baseAngle), Math.sin(baseAngle), powerRatio);
+        }
+
+        // --- 알 발사 처리 ---
+        function launchPiece(piece, dirX, dirY, powerRatio) {
+            const speedBonus = hasAugment(piece.team, 'featherweight') ? 1.35 : 1.0;
+            const maxLaunchSpeed = 1150 * speedBonus;
+            const speed = Math.max(180, powerRatio * maxLaunchSpeed);
+
+            piece.vx = dirX * speed;
+            piece.vy = dirY * speed;
+
+            // [프리즘] 유령 돌진 증강 활성화
+            if (hasAugment(piece.team, 'phantom_dash')) {
+                piece.phantomTimer = 0.32;
+                piece.vx *= 1.25;
+                piece.vy *= 1.25;
+                showBattleToast('👻 유령 돌진 발동! (0.32초간 관통 돌진)');
+            }
+
+            game.activeShooterPiece = piece;
+            game.splitterTriggeredThisTurn = false;
+            game.phase = 'simulating';
+            document.getElementById('action-hint-banner').textContent = '⚡ 물리 연산 진행 중...';
+            playSound('launch', powerRatio);
+        }
+
+        // --- 물리 시뮬레이션 루프 (60FPS 고정 타임스텝 서브스텝) ---
+        let lastTimestamp = 0;
+
+        function gameLoop(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const rawDt = (timestamp - lastTimestamp) / 1000;
+            lastTimestamp = timestamp;
+            const dt = Math.min(rawDt, 0.033); // 프레임 드랍 방어
+
+            updatePhysics(dt);
+            renderScene();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updatePhysics(dt) {
+            // 화면 흔들림 감쇠
+            if (game.shakeTime > 0) {
+                game.shakeTime = Math.max(0, game.shakeTime - dt);
+                if (game.shakeTime === 0) game.shakeIntensity = 0;
+            }
+
+            // 파티클 업데이트
+            for (let i = game.particles.length - 1; i >= 0; i--) {
+                const pt = game.particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.vx *= 0.94;
+                pt.vy *= 0.94;
+                pt.life -= dt;
+                if (pt.life <= 0) game.particles.splice(i, 1);
+            }
+
+            // 충격파 링 업데이트
+            for (let i = game.shockwaves.length - 1; i >= 0; i--) {
+                const sw = game.shockwaves[i];
+                sw.radius += sw.speed * dt;
+                sw.life -= dt;
+                if (sw.life <= 0) game.shockwaves.splice(i, 1);
+            }
+
+            // 떨어지는 알 애니메이션 업데이트
+            for (let i = game.fallingPieces.length - 1; i >= 0; i--) {
+                const fp = game.fallingPieces[i];
+                fp.x += fp.vx * dt * 0.45;
+                fp.y += fp.vy * dt * 0.45;
+                fp.scale -= dt * 1.8;
+                fp.alpha -= dt * 1.8;
+                if (fp.scale <= 0.1 || fp.alpha <= 0) {
+                    game.fallingPieces.splice(i, 1);
+                }
+            }
+
+            if (game.phase !== 'simulating') return;
+
+            // 서브스텝(4회 분할)으로 고속 충돌 터널링 방지
+            const subSteps = 4;
+            const subDt = dt / subSteps;
+
+            for (let step = 0; step < subSteps; step++) {
+                // 1. 블랙홀 인력 적용
+                for (let b = game.blackHoles.length - 1; b >= 0; b--) {
+                    const bh = game.blackHoles[b];
+                    bh.life -= subDt;
+                    bh.angle += subDt * 6;
+
+                    for (const p of game.pieces) {
+                        if (p === bh.ownerPiece) continue;
+                        const dx = bh.x - p.x;
+                        const dy = bh.y - p.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist > 8 && dist < 210) {
+                            const pull = (1 - dist / 210) * 1450;
+                            p.vx += (dx / dist) * pull * subDt;
+                            p.vy += (dy / dist) * pull * subDt;
+                        }
+                    }
+
+                    if (bh.life <= 0) {
+                        game.blackHoles.splice(b, 1);
+                    }
+                }
+
+                // 2. 개별 알 이동, 자석 인력, 마찰 감속
+                for (const p of game.pieces) {
+                    if (p.phantomTimer > 0) {
+                        p.phantomTimer = Math.max(0, p.phantomTimer - subDt);
+                    }
+
+                    const speed = Math.hypot(p.vx, p.vy);
+
+                    // [골드] 자석 인력: 빠르게 이동 중인 알이 주변 적 알을 끌어당김
+                    if (speed > 140 && hasAugment(p.team, 'magnetism')) {
+                        for (const other of game.pieces) {
+                            if (other.team === p.team) continue;
+                            const dx = p.x - other.x;
+                            const dy = p.y - other.y;
+                            const dist = Math.hypot(dx, dy);
+                            if (dist > p.radius + other.radius && dist < 135) {
+                                const pullForce = 680 * (1 - dist / 135);
+                                other.vx += (dx / dist) * pullForce * subDt;
+                                other.vy += (dy / dist) * pullForce * subDt;
+                            }
+                        }
+                    }
+
+                    p.x += p.vx * subDt;
+                    p.y += p.vy * subDt;
+
+                    // 마찰 감쇠 계산
+                    let damping = 0.985;
+                    if (hasAugment(p.team, 'featherweight')) damping = 0.990;
+                    if (p.frozenTurns > 0) damping = 0.962; // 얼어붙은 알은 무거워짐
+
+                    const frameDamping = Math.pow(damping, subDt * 60);
+                    p.vx *= frameDamping;
+                    p.vy *= frameDamping;
+
+                    if (Math.hypot(p.vx, p.vy) < 6) {
+                        p.vx = 0;
+                        p.vy = 0;
+                    }
+                }
+
+                // 3. 원형 강체 충돌 검사 및 증강 효과 발동
+                for (let i = 0; i < game.pieces.length; i++) {
+                    for (let j = i + 1; j < game.pieces.length; j++) {
+                        const a = game.pieces[i];
+                        const b = game.pieces[j];
+
+                        // 유령 돌진 중이면 충돌 무시
+                        if (a.phantomTimer > 0 || b.phantomTimer > 0) continue;
+
+                        const dx = b.x - a.x;
+                        const dy = b.y - a.y;
+                        const dist = Math.hypot(dx, dy);
+                        const minDist = a.radius + b.radius;
+
+                        if (dist < minDist && dist > 0.0001) {
+                            const nx = dx / dist;
+                            const ny = dy / dist;
+
+                            // 겹침 보정 (Positional Correction)
+                            const overlap = minDist - dist;
+                            const totalMass = a.mass + b.mass;
+                            a.x -= nx * overlap * (b.mass / totalMass);
+                            a.y -= ny * overlap * (b.mass / totalMass);
+                            b.x += nx * overlap * (a.mass / totalMass);
+                            b.y += ny * overlap * (a.mass / totalMass);
+
+                            // 상대 속도 계산
+                            const rvx = b.vx - a.vx;
+                            const rvy = b.vy - a.vy;
+                            const velAlongNormal = rvx * nx + rvy * ny;
+
+                            if (velAlongNormal < 0) {
+                                // 반발 계수 (고탄성 증강 반영)
+                                let restitution = 0.86;
+                                if (hasAugment(a.team, 'super_bounce') || hasAugment(b.team, 'super_bounce')) {
+                                    restitution = Math.min(1.22, restitution * 1.38);
+                                }
+
+                                const impulse = -(1 + restitution) * velAlongNormal / (1 / a.mass + 1 / b.mass);
+                                a.vx -= (impulse / a.mass) * nx;
+                                a.vy -= (impulse / a.mass) * ny;
+                                b.vx += (impulse / b.mass) * nx;
+                                b.vy += (impulse / b.mass) * ny;
+
+                                const impactSpeed = Math.abs(velAlongNormal);
+                                const hitX = (a.x + b.x) / 2;
+                                const hitY = (a.y + b.y) / 2;
+
+                                playSound('clack', Math.min(1.5, impactSpeed / 500));
+                                spawnSparks(hitX, hitY, '#fde047', Math.min(14, Math.floor(impactSpeed / 65) + 4));
+
+                                if (impactSpeed > 420) {
+                                    triggerScreenShake(Math.min(10, impactSpeed / 90), 0.16);
+                                }
+
+                                // --- 충돌 시 초능력 증강 트리거 ---
+                                handleCollisionAugments(a, b, nx, ny, impactSpeed, hitX, hitY);
+                            }
+                        }
+                    }
+                }
+
+                // 4. 보드 경계 장외 낙하 판정 (수호 방패 포함)
+                checkBoardFallOff();
+            }
+
+            // 5. 모든 움직임 및 블랙홀 종료 확인 -> 턴 종료 처리
+            const anyMoving = game.pieces.some(p => Math.hypot(p.vx, p.vy) > 0.5);
+            if (!anyMoving && game.blackHoles.length === 0) {
+                onAllPiecesStopped();
+            }
+        }
+
+        function handleCollisionAugments(a, b, nx, ny, impactSpeed, hitX, hitY) {
+            const shooter = game.activeShooterPiece;
+
+            // [프리즘] 분열탄: 발사된 알의 첫 충돌 시 작은 분신 알 1개 생성
+            if (shooter && !game.splitterTriggeredThisTurn && (a === shooter || b === shooter)) {
+                if (hasAugment(shooter.team, 'splitter')) {
+                    game.splitterTriggeredThisTurn = true;
+                    // 충돌 법선의 수직 방향으로 분신 사출
+                    const perpX = -ny;
+                    const perpY = nx;
+                    const clone = createPiece(
+                        shooter.team,
+                        shooter.x + perpX * (shooter.radius + 14),
+                        shooter.y + perpY * (shooter.radius + 14),
+                        12,
+                        0.55,
+                        true
+                    );
+                    clone.vx = shooter.vx * 0.75 + perpX * 320;
+                    clone.vy = shooter.vy * 0.75 + perpY * 320;
+                    game.pieces.push(clone);
+                    updateAliveCountUI();
+                    spawnSparks(clone.x, clone.y, '#e879f9', 14);
+                    showBattleToast('🧬 분열탄 발동! 분신 알이 사출됩니다!');
+                }
+            }
+
+            // 적 알끼리의 충돌일 때 발동하는 증강들
+            if (a.team !== b.team) {
+                const pairs = [[a, b], [b, a]];
+                for (const [attacker, victim] of pairs) {
+                    // [골드] 빙결 파동: 충돌한 적 알을 1턴간 얼림
+                    if (hasAugment(attacker.team, 'frost_nova') && victim.frozenTurns === 0) {
+                        victim.frozenTurns = 1;
+                        playSound('freeze');
+                        spawnSparks(victim.x, victim.y, '#38bdf8', 14);
+                        showBattleToast('❄️ 빙결 파동! 상대 알이 1턴 동안 얼어붙었습니다!');
+                    }
+
+                    // [프리즘] 연쇄 폭발: 강한 충돌(속도 340 이상) 시 광역 폭발
+                    if (hasAugment(attacker.team, 'chain_explosion') && impactSpeed > 340) {
+                        playSound('explosion');
+                        triggerScreenShake(11, 0.28);
+                        game.shockwaves.push({
+                            x: hitX, y: hitY, radius: 15, maxRadius: 145, speed: 520, life: 0.3, color: '#fb7185'
+                        });
+                        spawnSparks(hitX, hitY, '#fb923c', 22);
+
+                        for (const p of game.pieces) {
+                            if (p === attacker) continue;
+                            const ex = p.x - hitX;
+                            const ey = p.y - hitY;
+                            const edist = Math.hypot(ex, ey);
+                            if (edist > 1 && edist < 145) {
+                                const blast = (1 - edist / 145) * 620;
+                                p.vx += (ex / edist) * blast;
+                                p.vy += (ey / edist) * blast;
+                            }
+                        }
+                        showBattleToast('🔥 연쇄 폭발 발동! 주변 알들이 튕겨 나갑니다!');
+                    }
+                }
+            }
+        }
+
+        function checkBoardFallOff() {
+            const left = BOARD_RECT.x;
+            const right = BOARD_RECT.x + BOARD_RECT.w;
+            const top = BOARD_RECT.y;
+            const bottom = BOARD_RECT.y + BOARD_RECT.h;
+
+            for (let i = game.pieces.length - 1; i >= 0; i--) {
+                const p = game.pieces[i];
+                // 알의 중심이 나무판 경계를 벗어나면 장외 판정
+                if (p.x < left || p.x > right || p.y < top || p.y > bottom) {
+                    // [골드] 수호 방패: 라운드당 1회 중앙 귀환
+                    if (hasAugment(p.team, 'aegis_shield') && !game.shieldUsedThisRound[p.team] && !p.isClone) {
+                        game.shieldUsedThisRound[p.team] = true;
+                        p.x = WORLD_SIZE / 2 + (Math.random() - 0.5) * 40;
+                        p.y = WORLD_SIZE / 2 + (Math.random() - 0.5) * 40;
+                        p.vx = 0;
+                        p.vy = 0;
+                        playSound('shield');
+                        spawnSparks(p.x, p.y, '#fbbf24', 20);
+                        showBattleToast('🛡️ 수호 방패 발동! 장외 위기에서 중앙으로 귀환했습니다!');
+                        addLog(`🛡️ ${p.team === TEAM_BLUE ? '청팀' : '홍팀'}의 수호 방패가 장외를 방어했습니다!`);
+                        continue;
+                    }
+
+                    // 장외 낙하 확정
+                    game.pieces.splice(i, 1);
+                    game.fallingPieces.push({
+                        x: p.x,
+                        y: p.y,
+                        vx: p.vx,
+                        vy: p.vy,
+                        radius: p.radius,
+                        team: p.team,
+                        scale: 1.0,
+                        alpha: 1.0
+                    });
+                    playSound('fall');
+                    updateAliveCountUI();
+                }
+            }
+        }
+
+        function onAllPiecesStopped() {
+            const shooter = game.activeShooterPiece;
+
+            // 발사했던 알이 보드 위에 살아있을 때 멈춤 트리거 증강 발동
+            if (shooter && game.pieces.includes(shooter)) {
+                game.activeShooterPiece = null; // 중복 발동 방지
+
+                // [골드] 충격파: 멈춘 자리에서 주변 적 알 밀어내기
+                if (hasAugment(shooter.team, 'shockwave')) {
+                    playSound('explosion');
+                    triggerScreenShake(8, 0.2);
+                    game.shockwaves.push({
+                        x: shooter.x, y: shooter.y, radius: shooter.radius, maxRadius: 155, speed: 460, life: 0.34, color: '#fbbf24'
+                    });
+                    let pushedAny = false;
+                    for (const other of game.pieces) {
+                        if (other.team === shooter.team) continue;
+                        const dx = other.x - shooter.x;
+                        const dy = other.y - shooter.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist > 1 && dist < 155) {
+                            const force = (1 - dist / 155) * 540;
+                            other.vx += (dx / dist) * force;
+                            other.vy += (dy / dist) * force;
+                            pushedAny = true;
+                        }
+                    }
+                    if (pushedAny) {
+                        showBattleToast('💥 충격파 방출! 주변 적 알을 밀어냅니다!');
+                        return; // 밀려난 알들이 멈출 때까지 시뮬레이션 계속
+                    }
+                }
+
+                // [프리즘] 블랙홀: 멈춘 자리에 1.45초간 중력장 생성
+                if (hasAugment(shooter.team, 'black_hole')) {
+                    game.blackHoles.push({
+                        x: shooter.x,
+                        y: shooter.y,
+                        ownerPiece: shooter,
+                        life: 1.45,
+                        angle: 0
+                    });
+                    playSound('shield');
+                    showBattleToast('🌀 블랙홀 생성! 주변 알들을 끌어당깁니다!');
+                    return; // 블랙홀이 끝날 때까지 시뮬레이션 계속
+                }
+            }
+
+            // 승패 판정
+            const blueCount = game.pieces.filter(p => p.team === TEAM_BLUE).length;
+            const redCount = game.pieces.filter(p => p.team === TEAM_RED).length;
+
+            if (blueCount === 0 || redCount === 0) {
+                finishRound(blueCount > 0 ? TEAM_BLUE : TEAM_RED);
+                return;
+            }
+
+            // 다음 턴으로 교대하기 전, 방금 턴을 마친 팀의 빙결 상태 해제
+            for (const p of game.pieces) {
+                if (p.team === game.turn && p.frozenTurns > 0) {
+                    p.frozenTurns = Math.max(0, p.frozenTurns - 1);
+                }
+            }
+
+            const nextTeam = game.turn === TEAM_BLUE ? TEAM_RED : TEAM_BLUE;
+            beginTurn(nextTeam);
+        }
+
+        function finishRound(winnerTeam) {
+            game.phase = 'round_over';
+            if (winnerTeam === TEAM_BLUE) game.scores.blue++;
+            else game.scores.red++;
+
+            updateScoreboardUI();
+            playSound('win');
+
+            const overlay = document.getElementById('round-end-overlay');
+            const title = document.getElementById('round-end-title');
+            const desc = document.getElementById('round-end-desc');
+            const btn = document.getElementById('btn-next-round');
+            const icon = document.getElementById('round-end-icon');
+
+            const winnerName = winnerTeam === TEAM_BLUE ? '청팀 (1P)' : (game.mode === 'cpu' ? 'AI 봇' : '홍팀 (2P)');
+
+            if (game.scores.blue >= WINS_NEEDED || game.scores.red >= WINS_NEEDED) {
+                game.phase = 'match_over';
+                icon.textContent = '👑';
+                title.textContent = `${winnerName} 최종 우승!`;
+                desc.textContent = `최종 스코어 ${game.scores.blue} : ${game.scores.red} 로 아레나 챔피언에 등극했습니다!`;
+                btn.textContent = '새로운 대전 시작하기 🔄';
+            } else {
+                icon.textContent = '🏆';
+                title.textContent = `${winnerName} ROUND ${game.round} 승리!`;
+                desc.textContent = `현재 스코어 ${game.scores.blue} : ${game.scores.red} (먼저 3승 시 최종 우승)`;
+                btn.textContent = `ROUND ${game.round + 1} 증강 선택 ➔`;
+            }
+
+            overlay.classList.remove('hidden');
+        }
+
+        function handleNextRoundClick() {
+            document.getElementById('round-end-overlay').classList.add('hidden');
+            if (game.phase === 'match_over') {
+                resetFullMatch();
+            } else {
+                game.round++;
+                updateScoreboardUI();
+                beginAugmentPhase();
+            }
+        }
+
+        // --- 파티클 생성 헬퍼 ---
+        function spawnSparks(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 60 + Math.random() * 220;
+                game.particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    color,
+                    size: 2 + Math.random() * 3,
+                    life: 0.25 + Math.random() * 0.25
+                });
+            }
+        }
+
+        // --- UI 상태 갱신 ---
+        function updateScoreboardUI() {
+            document.getElementById('round-label').textContent = `ROUND ${game.round}`;
+            const statusBadge = document.getElementById('turn-status-badge');
+            if (game.turn === TEAM_BLUE) {
+                statusBadge.textContent = '청팀 공격 차례';
+                statusBadge.className = 'text-[11px] font-bold text-sky-300';
+            } else {
+                statusBadge.textContent = game.mode === 'cpu' ? 'AI 봇 차례' : '홍팀 공격 차례';
+                statusBadge.className = 'text-[11px] font-bold text-rose-300';
+            }
+
+            // 승리 도트 렌더링
+            const renderDots = (containerId, wins, activeClass) => {
+                const el = document.getElementById(containerId);
+                el.innerHTML = '';
+                for (let i = 0; i < WINS_NEEDED; i++) {
+                    const dot = document.createElement('span');
+                    dot.className = i < wins
+                        ? `w-2.5 h-2.5 rounded-full ${activeClass}`
+                        : 'w-2.5 h-2.5 rounded-full bg-slate-700 border border-slate-500';
+                    el.appendChild(dot);
+                }
+            };
+            renderDots('blue-round-dots', game.scores.blue, 'bg-blue-400 shadow-[0_0_8px_#60a5fa]');
+            renderDots('red-round-dots', game.scores.red, 'bg-rose-500 shadow-[0_0_8px_#f43f5e]');
+        }
+
+        function updateAliveCountUI() {
+            const blueAlive = game.pieces.filter(p => p.team === TEAM_BLUE).length;
+            const redAlive = game.pieces.filter(p => p.team === TEAM_RED).length;
+            document.getElementById('blue-alive-count').textContent = `생존 ${blueAlive}알`;
+            document.getElementById('red-alive-count').textContent = `생존 ${redAlive}알`;
+        }
+
+        // --- 캔버스 렌더링 엔진 ---
+        function renderScene() {
+            ctx.save();
+
+            // 화면 흔들림 변환 적용
+            if (game.shakeTime > 0) {
+                const sx = (Math.random() - 0.5) * game.shakeIntensity * 2;
+                const sy = (Math.random() - 0.5) * game.shakeIntensity * 2;
+                ctx.translate(sx, sy);
+            }
+
+            // 1. 장외 심연(Abyss) 배경
+            ctx.fillStyle = '#0c0914';
+            ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+
+            // 위험 경계선 글로우
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.25)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 8]);
+            ctx.strokeRect(BOARD_RECT.x - 10, BOARD_RECT.y - 10, BOARD_RECT.w + 20, BOARD_RECT.h + 20);
+            ctx.setLineDash([]);
+
+            // 2. 중앙 나무 알까기 보드 (입체 두께 포함)
+            ctx.fillStyle = '#5c3a18';
+            ctx.beginPath();
+            ctx.roundRect(BOARD_RECT.x, BOARD_RECT.y + 8, BOARD_RECT.w, BOARD_RECT.h, 14);
+            ctx.fill();
+
+            const woodGrad = ctx.createLinearGradient(BOARD_RECT.x, BOARD_RECT.y, BOARD_RECT.x + BOARD_RECT.w, BOARD_RECT.y + BOARD_RECT.h);
+            woodGrad.addColorStop(0, '#d9a45b');
+            woodGrad.addColorStop(0.5, '#c88e42');
+            woodGrad.addColorStop(1, '#b3782e');
+            ctx.fillStyle = woodGrad;
+            ctx.beginPath();
+            ctx.roundRect(BOARD_RECT.x, BOARD_RECT.y, BOARD_RECT.w, BOARD_RECT.h, 14);
+            ctx.fill();
+
+            // 바둑판 격자 무늬 (장식용 9x9 라인)
+            ctx.strokeStyle = 'rgba(56, 33, 10, 0.35)';
+            ctx.lineWidth = 1.2;
+            const gridPad = 32;
+            const gridSpan = BOARD_RECT.w - gridPad * 2;
+            const cells = 8;
+            for (let i = 0; i <= cells; i++) {
+                const offset = gridPad + (gridSpan / cells) * i;
+                ctx.beginPath();
+                ctx.moveTo(BOARD_RECT.x + offset, BOARD_RECT.y + gridPad);
+                ctx.lineTo(BOARD_RECT.x + offset, BOARD_RECT.y + BOARD_RECT.h - gridPad);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(BOARD_RECT.x + gridPad, BOARD_RECT.y + offset);
+                ctx.lineTo(BOARD_RECT.x + BOARD_RECT.w - gridPad, BOARD_RECT.y + offset);
+                ctx.stroke();
+            }
+
+            // 중앙 화점 마크
+            ctx.fillStyle = 'rgba(56, 33, 10, 0.55)';
+            ctx.beginPath();
+            ctx.arc(WORLD_SIZE / 2, WORLD_SIZE / 2, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 3. 블랙홀 렌더링
+            for (const bh of game.blackHoles) {
+                ctx.save();
+                ctx.translate(bh.x, bh.y);
+                ctx.rotate(bh.angle);
+
+                const bhGrad = ctx.createRadialGradient(0, 0, 5, 0, 0, 95);
+                bhGrad.addColorStop(0, 'rgba(0, 0, 0, 0.95)');
+                bhGrad.addColorStop(0.4, 'rgba(147, 51, 234, 0.45)');
+                bhGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                ctx.fillStyle = bhGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, 95, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#e879f9';
+                ctx.lineWidth = 2.5;
+                for (let k = 0; k < 3; k++) {
+                    ctx.rotate((Math.PI * 2) / 3);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 26, 0, Math.PI * 1.1);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // 4. 충격파 링 렌더링
+            for (const sw of game.shockwaves) {
+                ctx.save();
+                ctx.strokeStyle = sw.color;
+                ctx.globalAlpha = Math.max(0, sw.life * 2.5);
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 5. 장외 추락 중인 알 렌더링
+            for (const fp of game.fallingPieces) {
+                drawAlkkagiPiece(fp.x, fp.y, fp.radius * fp.scale, fp.team, fp.alpha, false, false, false);
+            }
+
+            // 6. 조준 가능 표시 링 (현재 턴 플레이어의 움직일 수 있는 알 강조)
+            if (game.phase === 'aiming' && !game.isDragging) {
+                const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 220);
+                for (const p of game.pieces) {
+                    if (p.team === game.turn && p.frozenTurns <= 0) {
+                        ctx.save();
+                        ctx.strokeStyle = p.team === TEAM_BLUE
+                            ? `rgba(96, 165, 250, ${0.4 + pulse * 0.45})`
+                            : `rgba(251, 113, 133, ${0.4 + pulse * 0.45})`;
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.radius + 5 + pulse * 2, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+            }
+
+            // 7. 보드 위 알 렌더링
+            for (const p of game.pieces) {
+                const hasShield = hasAugment(p.team, 'aegis_shield') && !game.shieldUsedThisRound[p.team] && !p.isClone;
+                const isFrozen = p.frozenTurns > 0;
+                const isPhantom = p.phantomTimer > 0;
+                drawAlkkagiPiece(p.x, p.y, p.radius, p.team, isPhantom ? 0.45 : 1.0, hasShield, isFrozen, p.isClone);
+            }
+
+            // 8. 슬링샷 드래그 조준선 & 파워 게이지 렌더링
+            if (game.isDragging && game.selectedPiece) {
+                drawAimingGuide(game.selectedPiece, game.dragCurrent);
+            }
+
+            // 9. 파티클 스파크 렌더링
+            for (const pt of game.particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, pt.life * 2.5);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        function drawAlkkagiPiece(x, y, radius, team, alpha, hasShield, isFrozen, isClone) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+
+            // 바닥 그림자
+            ctx.fillStyle = 'rgba(20, 10, 2, 0.4)';
+            ctx.beginPath();
+            ctx.arc(x + 2, y + 4, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 알 본체 그라데이션
+            const grad = ctx.createRadialGradient(
+                x - radius * 0.32, y - radius * 0.32, radius * 0.1,
+                x, y, radius
+            );
+
+            if (team === TEAM_BLUE) {
+                grad.addColorStop(0, '#93c5fd');
+                grad.addColorStop(0.35, '#2563eb');
+                grad.addColorStop(1, '#1e3a8a');
+            } else {
+                grad.addColorStop(0, '#fda4af');
+                grad.addColorStop(0.35, '#e11d48');
+                grad.addColorStop(1, '#881337');
+            }
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 테두리 하이라이트
+            ctx.strokeStyle = isClone ? '#e879f9' : 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = isClone ? 2 : 1.2;
+            ctx.stroke();
+
+            // [골드] 수호 방패 오라 표시
+            if (hasShield) {
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 3]);
+                ctx.beginPath();
+                ctx.arc(x, y, radius + 3.5, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // [골드] 빙결 오버레이 표시
+            if (isFrozen) {
+                ctx.fillStyle = 'rgba(125, 211, 252, 0.55)';
+                ctx.beginPath();
+                ctx.arc(x, y, radius + 1, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#e0f2fe';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function drawAimingGuide(piece, dragPos) {
+            const pullX = piece.x - dragPos.x;
+            const pullY = piece.y - dragPos.y;
+            const pullDist = Math.hypot(pullX, pullY);
+            if (pullDist < 8) return;
+
+            const maxPull = 140;
+            const powerRatio = Math.min(1, pullDist / maxPull);
+            const dirX = pullX / pullDist;
+            const dirY = pullY / pullDist;
+
+            // 정밀 조준경 증강 시 조준선 2배 연장
+            const hasSniper = hasAugment(piece.team, 'sniper_sight');
+            const guideLen = (110 + powerRatio * 140) * (hasSniper ? 1.9 : 1.0);
+
+            ctx.save();
+
+            // 뒤로 당기는 고무줄 라인
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(piece.x, piece.y);
+            ctx.lineTo(piece.x - dirX * Math.min(pullDist, maxPull), piece.y - dirY * Math.min(pullDist, maxPull));
+            ctx.stroke();
+
+            // 발사 방향 예측 점선
+            const endX = piece.x + dirX * guideLen;
+            const endY = piece.y + dirY * guideLen;
+
+            const lineGrad = ctx.createLinearGradient(piece.x, piece.y, endX, endY);
+            lineGrad.addColorStop(0, powerRatio > 0.8 ? '#f43f5e' : '#fbbf24');
+            lineGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+            ctx.strokeStyle = lineGrad;
+            ctx.lineWidth = hasSniper ? 4 : 3;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.moveTo(piece.x, piece.y);
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 파워 게이지 원형 링
+            ctx.strokeStyle = powerRatio > 0.8 ? '#f43f5e' : '#34d399';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(piece.x, piece.y, piece.radius + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * powerRatio);
+            ctx.stroke();
+
+            // 파워 퍼센트 텍스트
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 12px "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${Math.round(powerRatio * 100)}%`, piece.x, piece.y - piece.radius - 13);
+
+            ctx.restore();
+        }
+
+        // --- 마우스 및 터치 입력 핸들러 ---
+        function getWorldCoords(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = WORLD_SIZE / rect.width;
+            const scaleY = WORLD_SIZE / rect.height;
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY
+            };
+        }
+
+        function handlePointerDown(clientX, clientY) {
+            if (game.phase !== 'aiming') return;
+            const pos = getWorldCoords(clientX, clientY);
+
+            // 현재 턴 팀의 얼지 않은 알 중 가장 가까운 알 선택
+            let closest = null;
+            let minDist = Infinity;
+
+            for (const p of game.pieces) {
+                if (p.team !== game.turn) continue;
+                const d = Math.hypot(pos.x - p.x, pos.y - p.y);
+                if (d <= p.radius + 14 && d < minDist) {
+                    minDist = d;
+                    closest = p;
+                }
+            }
+
+            if (closest) {
+                if (closest.frozenTurns > 0) {
+                    playSound('clack', 0.4);
+                    showBattleToast('❄️ 얼어붙은 알은 이번 턴에 발사할 수 없습니다!');
+                    return;
+                }
+                game.isDragging = true;
+                game.selectedPiece = closest;
+                game.dragCurrent = pos;
+            }
+        }
+
+        function handlePointerMove(clientX, clientY) {
+            if (!game.isDragging || !game.selectedPiece) return;
+            game.dragCurrent = getWorldCoords(clientX, clientY);
+        }
+
+        function handlePointerUp() {
+            if (!game.isDragging || !game.selectedPiece) return;
+
+            const piece = game.selectedPiece;
+            const pullX = piece.x - game.dragCurrent.x;
+            const pullY = piece.y - game.dragCurrent.y;
+            const pullDist = Math.hypot(pullX, pullY);
+
+            game.isDragging = false;
+            game.selectedPiece = null;
+
+            if (pullDist >= 10) {
+                const powerRatio = Math.min(1, pullDist / 140);
+                launchPiece(piece, pullX / pullDist, pullY / pullDist, powerRatio);
+            }
+        }
+
+        // 마우스 이벤트
+        canvas.addEventListener('mousedown', e => handlePointerDown(e.clientX, e.clientY));
+        window.addEventListener('mousemove', e => handlePointerMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', () => handlePointerUp());
+
+        // 터치 이벤트 (모바일/태블릿 대응)
+        canvas.addEventListener('touchstart', e => {
+            if (e.touches.length === 1) {
+                e.preventDefault();
+                handlePointerDown(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        window.addEventListener('touchmove', e => {
+            if (game.isDragging && e.touches.length === 1) {
+                e.preventDefault();
+                handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        window.addEventListener('touchend', () => {
+            if (game.isDragging) handlePointerUp();
+        });
+
+        // 반응형 캔버스 해상도 초기화
+        function initCanvas() {
+            canvas.width = WORLD_SIZE;
+            canvas.height = WORLD_SIZE;
+        }
+
+        window.onload = function () {
+            initCanvas();
+            setupBoardPieces();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
