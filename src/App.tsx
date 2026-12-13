@@ -387,6 +387,7 @@ export default function App() {
       !augmentModalOpen &&
       turnTimeLeft === 0
     ) {
+      setTurnTimeLeft(TURN_TIME_LIMIT);
       boardRef.current?.forceSkipTurn();
     }
   }, [phase, setupOpen, augmentModalOpen, turnTimeLeft]);
